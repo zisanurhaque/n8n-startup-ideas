@@ -1,0 +1,303 @@
+{
+  "name": "AI-Powered Startup Idea Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [1040, 176],
+      "id": "gemini-chat",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "GOOGLE_GEMINI_API_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": { "interval": [{}] }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-80, 0],
+      "id": "schedule-trigger",
+      "name": "Daily Reddit Scan"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "subreddit": "ecommerce",
+        "limit": 20,
+        "filters": { "category": "hot" }
+      },
+      "type": "n8n-nodes-base.reddit",
+      "typeVersion": 1,
+      "position": [208, 0],
+      "id": "reddit-ecommerce",
+      "name": "Fetch Posts: E-commerce",
+      "credentials": {
+        "redditOAuth2Api": {
+          "id": "REDDIT_API_ID",
+          "name": "Reddit account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "subreddit": "startup",
+        "limit": 20,
+        "filters": { "category": "hot" }
+      },
+      "type": "n8n-nodes-base.reddit",
+      "typeVersion": 1,
+      "position": [208, -192],
+      "id": "reddit-startup",
+      "name": "Fetch Posts: Startup",
+      "credentials": {
+        "redditOAuth2Api": {
+          "id": "REDDIT_API_ID",
+          "name": "Reddit account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "subreddit": "cryptotechnology",
+        "limit": 20,
+        "filters": { "category": "hot" }
+      },
+      "type": "n8n-nodes-base.reddit",
+      "typeVersion": 1,
+      "position": [208, 208],
+      "id": "reddit-crypto",
+      "name": "Fetch Posts: Crypto & Web3",
+      "credentials": {
+        "redditOAuth2Api": {
+          "id": "REDDIT_API_ID",
+          "name": "Reddit account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "title-field",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "selftext-field",
+              "name": "selftext",
+              "value": "={{ $json.selftext }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [432, -192],
+      "id": "set-ecommerce-fields",
+      "name": "Extract Essential Fields: E-commerce"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "title-field",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "selftext-field",
+              "name": "selftext",
+              "value": "={{ $json.selftext }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [432, 0],
+      "id": "set-startup-fields",
+      "name": "Extract Essential Fields: Startup"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "title-field",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "selftext-field",
+              "name": "selftext",
+              "value": "={{ $json.selftext }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [432, 208],
+      "id": "set-crypto-fields",
+      "name": "Extract Essential Fields: Crypto & Web3"
+    },
+    {
+      "parameters": { "numberInputs": 3 },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [688, -16],
+      "id": "merge-reddit",
+      "name": "Merge All Reddit Topics"
+    },
+    {
+      "parameters": { "aggregate": "aggregateAllItemData", "options": {} },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [880, 0],
+      "id": "aggregate-posts",
+      "name": "Aggregate All Posts into Array"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=SYSTEM INSTRUCTION:\nYou are a Startup Idea Extractor. You must output only one valid JSON object — no markdown, no code fences, no commentary, and no text wrapping.\n... (truncated for brevity)"
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [1040, 0],
+      "id": "extract-ideas",
+      "name": "Extract Startup Ideas"
+    },
+    {
+      "parameters": { "fieldToSplitOut": "ideas", "options": {} },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [1520, 0],
+      "id": "split-ideas",
+      "name": "Split Ideas for Insertion"
+    },
+    {
+      "parameters": {
+        "useCustomSchema": true,
+        "tableId": "business idea",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "Startup Idea",
+              "fieldValue": "={{ $json.startupIdea }}"
+            },
+            {
+              "fieldId": "Success or not?",
+              "fieldValue": "={{ $json.success }}"
+            },
+            {
+              "fieldId": "Details",
+              "fieldValue": "={{ $json.successDetails }}"
+            },
+            {
+              "fieldId": "Is it a Good Idea?",
+              "fieldValue": "={{ $json.goodIdea }}"
+            },
+            { "fieldId": "Pros", "fieldValue": "={{ $json.pros }}" },
+            { "fieldId": "Cons", "fieldValue": "={{ $json.cons }}" }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [1712, 0],
+      "id": "supabase-insert",
+      "name": "Insert Startup Ideas",
+      "credentials": {
+        "supabaseApi": {
+          "id": "SUPABASE_API_ID",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  JSON.parse($input.first().json.text)\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1328, 0],
+      "id": "parse-llm-output",
+      "name": "LLM Output Parser"
+    }
+  ],
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [{ "node": "extract-ideas", "type": "ai_languageModel", "index": 0 }]
+      ]
+    },
+    "Daily Reddit Scan": {
+      "main": [
+        [
+          { "node": "reddit-startup", "type": "main", "index": 0 },
+          { "node": "reddit-ecommerce", "type": "main", "index": 0 },
+          { "node": "reddit-crypto", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "reddit-ecommerce": {
+      "main": [[{ "node": "set-ecommerce-fields", "type": "main", "index": 0 }]]
+    },
+    "reddit-startup": {
+      "main": [[{ "node": "set-startup-fields", "type": "main", "index": 0 }]]
+    },
+    "reddit-crypto": {
+      "main": [[{ "node": "set-crypto-fields", "type": "main", "index": 0 }]]
+    },
+    "set-ecommerce-fields": {
+      "main": [[{ "node": "merge-reddit", "type": "main", "index": 0 }]]
+    },
+    "set-startup-fields": {
+      "main": [[{ "node": "merge-reddit", "type": "main", "index": 1 }]]
+    },
+    "set-crypto-fields": {
+      "main": [[{ "node": "merge-reddit", "type": "main", "index": 2 }]]
+    },
+    "merge-reddit": {
+      "main": [[{ "node": "aggregate-posts", "type": "main", "index": 0 }]]
+    },
+    "aggregate-posts": {
+      "main": [[{ "node": "extract-ideas", "type": "main", "index": 0 }]]
+    },
+    "extract-ideas": {
+      "main": [[{ "node": "parse-llm-output", "type": "main", "index": 0 }]]
+    },
+    "split-ideas": {
+      "main": [[{ "node": "supabase-insert", "type": "main", "index": 0 }]]
+    },
+    "parse-llm-output": {
+      "main": [[{ "node": "split-ideas", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": true,
+  "settings": { "executionOrder": "v1" },
+  "versionId": "public-ready",
+  "meta": { "templateCredsSetupCompleted": true }
+}
